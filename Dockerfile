@@ -32,6 +32,10 @@ RUN SECRET_KEY=chave-temporaria-apenas-para-build \
 # Metricas Prometheus compartilhadas entre os workers do Gunicorn.
 ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-multiproc
 
+# Versao gravada pelo CD (ex.: sha-1a2b3c4d5e6f); exibida no Grafana.
+ARG APP_VERSION=local
+ENV APP_VERSION=${APP_VERSION}
+
 # Executar o servidor sem privilegios de root.
 RUN useradd --create-home --uid 10001 appuser \
     && mkdir -p "$PROMETHEUS_MULTIPROC_DIR" \

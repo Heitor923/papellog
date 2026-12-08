@@ -38,7 +38,25 @@
     ]
   },
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "name": "Deploys",
+        "enable": true,
+        "iconColor": "#5794F2",
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "target": {
+          "type": "tags",
+          "tags": [
+            "deploy"
+          ],
+          "matchAny": true,
+          "limit": 100
+        }
+      }
+    ]
   },
   "panels": [
     {
@@ -58,14 +76,14 @@
       "type": "stat",
       "title": "Aplicação no ar",
       "description": "1 = o Prometheus consegue coletar /metrics",
-      "id": 2,
+      "id": 3,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 1
       },
@@ -118,17 +136,67 @@
     },
     {
       "type": "stat",
+      "title": "Versão em execução",
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Tag da imagem implantada pelo pipeline de CD (local = build manual)",
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 3,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (version) (papellog_build_info)",
+          "legendFormat": "{{version}}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "type": "stat",
       "title": "Tráfego (req/s)",
       "description": "",
-      "id": 3,
+      "id": 4,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 4,
+        "w": 4,
+        "x": 8,
         "y": 1
       },
       "targets": [
@@ -178,15 +246,15 @@
       "type": "stat",
       "title": "Taxa de erros 5xx",
       "description": "",
-      "id": 4,
+      "id": 5,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 9,
+        "w": 4,
+        "x": 12,
         "y": 1
       },
       "targets": [
@@ -246,15 +314,15 @@
       "type": "stat",
       "title": "Latência p95",
       "description": "",
-      "id": 5,
+      "id": 6,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 14,
+        "w": 4,
+        "x": 16,
         "y": 1
       },
       "targets": [
@@ -312,15 +380,15 @@
       "type": "stat",
       "title": "Memória (web)",
       "description": "",
-      "id": 6,
+      "id": 7,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 19,
+        "w": 4,
+        "x": 20,
         "y": 1
       },
       "targets": [
@@ -369,7 +437,7 @@
     {
       "type": "row",
       "title": "Tráfego",
-      "id": 7,
+      "id": 8,
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -383,7 +451,7 @@
       "type": "timeseries",
       "title": "Requisições por segundo por método",
       "description": "",
-      "id": 8,
+      "id": 9,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -441,7 +509,7 @@
       "type": "timeseries",
       "title": "Respostas por código de status",
       "description": "",
-      "id": 9,
+      "id": 10,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -498,7 +566,7 @@
     {
       "type": "row",
       "title": "Erros",
-      "id": 10,
+      "id": 11,
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -512,7 +580,7 @@
       "type": "timeseries",
       "title": "Taxa de erros (%)",
       "description": "Proporção das respostas com erro do servidor (5xx) e do cliente (4xx)",
-      "id": 11,
+      "id": 12,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -581,7 +649,7 @@
       "type": "timeseries",
       "title": "Exceções não tratadas por tipo",
       "description": "",
-      "id": 12,
+      "id": 13,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -638,7 +706,7 @@
     {
       "type": "row",
       "title": "Latência",
-      "id": 13,
+      "id": 14,
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -652,7 +720,7 @@
       "type": "timeseries",
       "title": "Latência total (p50 / p95 / p99)",
       "description": "",
-      "id": 14,
+      "id": 15,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -728,7 +796,7 @@
       "type": "timeseries",
       "title": "Latência p95 por view (top 10)",
       "description": "",
-      "id": 15,
+      "id": 16,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -785,7 +853,7 @@
     {
       "type": "row",
       "title": "Consumo de recursos (conteineres)",
-      "id": 16,
+      "id": 17,
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -799,7 +867,7 @@
       "type": "timeseries",
       "title": "CPU por serviço (núcleos)",
       "description": "web: medido pela própria aplicação. db: via cAdvisor (pode ficar vazio no Docker Desktop/Windows).",
-      "id": 17,
+      "id": 18,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -866,7 +934,7 @@
       "type": "timeseries",
       "title": "Memória por serviço",
       "description": "web: medido pela própria aplicação. db: via cAdvisor (pode ficar vazio no Docker Desktop/Windows).",
-      "id": 18,
+      "id": 19,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -933,7 +1001,7 @@
       "type": "timeseries",
       "title": "Rede do serviço web",
       "description": "",
-      "id": 19,
+      "id": 20,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -999,7 +1067,7 @@
     {
       "type": "row",
       "title": "Logs",
-      "id": 20,
+      "id": 21,
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -1012,7 +1080,7 @@
     {
       "type": "timeseries",
       "title": "Logs por nível (web)",
-      "id": 21,
+      "id": 22,
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -1060,7 +1128,7 @@
     {
       "type": "logs",
       "title": "Logs da aplicação (JSON)",
-      "id": 22,
+      "id": 23,
       "datasource": {
         "type": "loki",
         "uid": "loki"

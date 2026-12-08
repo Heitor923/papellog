@@ -126,6 +126,10 @@ jobs:
           load: true
           push: false
           tags: ${{ steps.versao.outputs.image }}:${{ steps.versao.outputs.tag }}
+          build-args: |
+            APP_VERSION=${{ steps.versao.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -251,3 +255,84 @@ jobs:
           docker ps -a || true
           docker logs --tail=100 papellog-db || true
           docker logs --tail=100 papellog-web || true
+
+  # ---------------------------------------------------------------------------
+  # Deploy no ambiente local monitorado pelo Grafana (demonstracao ao vivo).
+  # Roda num runner self-hosted no PC da equipe. So executa em push na main e
+  # quando a variavel do repositorio DEPLOY_LOCAL_ENABLED for "true"; assim o
+  # pipeline nao fica esperando quando o PC estiver desligado.
+  # ---------------------------------------------------------------------------
+  deploy-local:
+    name: Deploy local (ambiente monitorado)
+    needs: [publicar, homologacao]
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_LOCAL_ENABLED == 'true'
+    runs-on: [self-hosted, windows, papellog-local]
+    environment:
+      name: local
+      url: http://localhost:3000
+    permissions:
+      contents: read
+      packages: read
+    env:
+      PAPELLOG_IMAGE: ${{ needs.publicar.outputs.image }}:${{ needs.publicar.outputs.tag }}
+      APP_TAG: ${{ needs.publicar.outputs.tag }}
+      ENV_FILE: ${{ vars.PAPELLOG_ENV_FILE }}
+      COMMIT_MSG: ${{ github.event.head_commit.message }}
+      COMPOSE_PROJECT_NAME: papellog-main
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Baixar codigo (arquivos do Docker Compose)
+        uses: actions/checkout@v4
+
+      - name: Autenticar no GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Atualizar a aplicacao com a imagem publicada
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:ENV_FILE -or -not (Test-Path $env:ENV_FILE)) {
+            throw "Defina a variavel PAPELLOG_ENV_FILE com o caminho do .env (atual: '$env:ENV_FILE')"
+          }
+          Write-Host "Implantando $env:PAPELLOG_IMAGE"
+          docker compose --env-file $env:ENV_FILE -f docker-compose.yml -f docker-compose.deploy.yml pull web
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao baixar a imagem' }
+          docker compose --env-file $env:ENV_FILE -f docker-compose.yml -f docker-compose.deploy.yml up -d --no-build
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao subir os servicos' }
+
+      - name: Verificar saude e versao em execucao
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ok = $false
+          for ($i = 1; $i -le 40; $i++) {
+            try {
+              $metricas = (Invoke-WebRequest http://127.0.0.1:8000/metrics -UseBasicParsing -TimeoutSec 5).Content
+              if ($metricas -match [regex]::Escape("papellog_build_info{version=`"$env:APP_TAG`"}")) { $ok = $true; break }
+            } catch { }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $ok) {
+            docker compose --env-file $env:ENV_FILE -f docker-compose.yml -f docker-compose.deploy.yml logs --tail 80 web
+            throw "A versao $env:APP_TAG nao entrou em execucao"
+          }
+          $login = Invoke-WebRequest http://127.0.0.1:8000/web/login/ -UseBasicParsing -TimeoutSec 10
+          if ($login.StatusCode -ne 200) { throw "Login respondeu $($login.StatusCode)" }
+          Write-Host "Deploy validado: versao $env:APP_TAG em execucao"
+
+      - name: Marcar o deploy no Grafana
+        continue-on-error: true
+        run: |
+          $linha = (Get-Content $env:ENV_FILE | Where-Object { $_ -match '^GRAFANA_ADMIN_PASSWORD=' } | Select-Object -First 1)
+          $senha = $linha -replace '^GRAFANA_ADMIN_PASSWORD=', ''
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:$senha"))
+          $titulo = ($env:COMMIT_MSG -split "`n")[0]
+          $corpo = @{ text = "Deploy $env:APP_TAG - $titulo"; tags = @('deploy', 'papellog') } | ConvertTo-Json
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:3000/api/annotations `
+            -Headers @{ Authorization = "Basic $auth" } -ContentType 'application/json; charset=utf-8' `
+            -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) | Out-Null
+          Write-Host "Deploy marcado no dashboard do Grafana"

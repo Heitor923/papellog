@@ -132,7 +132,7 @@ flowchart TD
     S([agendamento semanal<br/>segunda 06:17]) --> DS
 
     subgraph CI["CI - ci.yml"]
-        C1[Instalar dependências] --> C2[compileall] --> C3[manage.py check + migrate] --> C4[129 testes automatizados]
+        C1[Instalar dependências] --> C2[compileall] --> C3[manage.py check + migrate] --> C4[130 testes automatizados]
     end
 
     subgraph DS["DevSecOps - devsecops.yml"]
@@ -158,7 +158,11 @@ flowchart TD
         G[seguranca<br/>reusa devsecops.yml] --> P
         P[publicar<br/>build → Trivy → push GHCR] --> H[homologacao<br/>deploy temporário]
         H --> H1[verifica /web/login/] --> H2[verifica /metrics]
+        H2 --> L[deploy-local<br/>runner no PC da equipe]
+        L --> L1[pull da imagem e<br/>troca do contêiner web] --> L2[verifica versão<br/>em /metrics] --> L3[marca o deploy<br/>no Grafana]
     end
+
+    L3 -.-> GRAF[(Dashboard<br/>Grafana)]
 
     DS -. SARIF .-> SECTAB[(Aba Security<br/>do GitHub)]
     DEP[Dependabot<br/>PRs semanais] -.-> A
@@ -185,6 +189,16 @@ Outras medidas aplicadas:
 
 Detalhes e comandos para rodar as verificações localmente: [`docs/devsecops.md`](./docs/devsecops.md).
 
+### Deploy no ambiente monitorado
+
+O job `deploy-local` roda num **runner self-hosted** do GitHub instalado no PC da equipe. Depois da
+homologação, ele baixa a imagem recém-publicada no GHCR, substitui o contêiner `web` da stack local
+(`docker-compose.deploy.yml`), confere em `/metrics` que a nova versão está em execução e cria uma
+anotação no Grafana. Assim o dashboard mostra a versão implantada e uma linha marcando o momento de
+cada deploy. O job só roda em push na `main` e com a variável `DEPLOY_LOCAL_ENABLED=true`.
+
+Configuração do runner e roteiro da apresentação: [`docs/demo.md`](./docs/demo.md).
+
 ### Versionamento e rollback
 
 Pushes na `main` geram imagens `sha-<commit>`; tags `vX.Y.Z` geram imagens versionadas. O procedimento de rollback para uma versão anterior está testado e documentado em [`docs/rollback.md`](./docs/rollback.md).
@@ -201,6 +215,7 @@ A aplicação é instrumentada para os **quatro sinais de ouro**: tráfego, erro
 | Erros | `django_http_responses_total_by_status_total`, `django_http_exceptions_total_by_type_total` | Taxa de erros 4xx/5xx; exceções por tipo |
 | Latência | `django_http_requests_latency_including_middlewares_seconds` (histograma) | p50/p95/p99; p95 por view |
 | Recursos | `papellog_container_memory_rss_bytes`, `papellog_container_cpu_seconds_total`, cAdvisor | CPU, memória e rede por serviço |
+| Versão | `papellog_build_info{version}` e anotações de deploy | Versão em execução; linha vertical a cada deploy |
 | Logs | Linha JSON por requisição (método, rota, view, status, `duration_ms`, `user_id`) | Logs por nível; busca de logs |
 
 ### Como funciona
@@ -331,7 +346,7 @@ cd backend
 python manage.py test
 ```
 
-O projeto tem **129 testes automatizados**, que cobrem serviços, permissões, dashboard, IA, regras de negócio, rotas e a camada de observabilidade (formato dos logs, middleware, `/metrics` e coletor de recursos). Eles rodam em todo push no workflow de CI.
+O projeto tem **130 testes automatizados**, que cobrem serviços, permissões, dashboard, IA, regras de negócio, rotas e a camada de observabilidade (formato dos logs, middleware, `/metrics` e coletor de recursos). Eles rodam em todo push no workflow de CI.
 
 ---
 
@@ -614,6 +629,8 @@ papellog/
 │   │   ├── devsecops.yml       # SAST, SCA e scan de contêiner
 │   │   └── cd.yml              # Build, scan, publicação no GHCR e homologação
 │   └── dependabot.yml
+├── scripts/
+│   └── gerar_trafego.ps1       # Tráfego contínuo para a demonstração
 ├── backend/
 │   ├── core/
 │   │   ├── models/  repository/  service/  serializers/  views/
@@ -627,10 +644,11 @@ papellog/
 │   ├── prometheus/             # Coleta e alertas
 │   ├── alloy/                  # Envio de logs ao Loki
 │   └── grafana/                # Fontes de dados e dashboard provisionados
-├── docs/                       # devsecops.md, observabilidade.md, rollback.md
+├── docs/                       # devsecops.md, observabilidade.md, rollback.md, demo.md
 ├── Diagrama/                   # Classes, domínio e banco
 ├── Dockerfile
 ├── docker-compose.yml          # Aplicação + stack de observabilidade
+├── docker-compose.deploy.yml   # Override usado pelo deploy local (imagem do GHCR)
 ├── docker-compose.rollback.yml
 ├── sonar-project.properties
 ├── requirements.txt            # Dependências do CI

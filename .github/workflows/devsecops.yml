@@ -185,6 +185,8 @@ jobs:
           load: true
           push: false
           tags: papellog:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Gerar relatorio completo (SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

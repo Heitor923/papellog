@@ -12,9 +12,11 @@ from prometheus_client import (
 )
 
 from core.observabilidade.processos import ProcessosCollector
+from core.observabilidade.versao import VersaoCollector
 
 _registro_processos = CollectorRegistry(auto_describe=True)
 _registro_processos.register(ProcessosCollector())
+_registro_processos.register(VersaoCollector())
 
 
 def _registro_aplicacao():
