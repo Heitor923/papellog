@@ -36,6 +36,8 @@ jobs:
       DB_PASSWORD: postgres
       DB_HOST: 127.0.0.1
       DB_PORT: "5432"
+      # Evita poluir a saida dos testes com um log por requisicao.
+      LOG_LEVEL: WARNING
 
     steps:
       - name: Baixar código

@@ -1,0 +1,220 @@
+name: DevSecOps - PapelLog
+
+# Executa em todo push/PR, semanalmente (novas CVEs surgem mesmo sem mudar o codigo)
+# e tambem e chamado pelo pipeline de CD antes de publicar a imagem.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # SAST - analise estatica do codigo Python/Django
+  # ---------------------------------------------------------------------------
+  sast-bandit:
+    name: SAST - Bandit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Bandit
+        run: pip install "bandit[sarif]==1.8.0"
+
+      - name: Gerar relatorio completo (SARIF)
+        run: >-
+          bandit -r backend
+          -x backend/core/tests,backend/core/migrations
+          -f sarif -o bandit.sarif --exit-zero
+
+      - name: Publicar resultados na aba Security
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: bandit.sarif
+          category: bandit
+
+      - name: Bloquear se houver vulnerabilidade de severidade alta
+        run: >-
+          bandit -r backend
+          -x backend/core/tests,backend/core/migrations
+          --severity-level high --confidence-level medium
+
+  sast-semgrep:
+    name: SAST - Semgrep (regras Python e Django)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    container:
+      image: semgrep/semgrep:1.99.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar relatorio completo (SARIF)
+        run: >-
+          semgrep scan --config p/python --config p/django --config p/secrets
+          --sarif --output semgrep.sarif --metrics off
+
+      - name: Publicar resultados na aba Security
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+      - name: Bloquear se houver achado de severidade ERROR
+        run: >-
+          semgrep scan --config p/python --config p/django --config p/secrets
+          --severity ERROR --error --metrics off
+
+  # Opcional: roda somente quando o secret SONAR_TOKEN estiver configurado.
+  sast-sonarcloud:
+    name: SAST - SonarCloud (opcional)
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Analise SonarCloud
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_HOST_URL: https://sonarcloud.io
+
+      - name: SonarCloud nao configurado
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::Defina o secret SONAR_TOKEN para ativar a analise do SonarCloud."
+
+  # ---------------------------------------------------------------------------
+  # SCA - vulnerabilidades em dependencias, segredos e configuracao
+  # ---------------------------------------------------------------------------
+  sca-dependencias:
+    name: Dependencias - pip-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar pip-audit
+        run: pip install "pip-audit==2.7.3"
+
+      - name: Auditar dependencias da imagem (backend/requirements.txt)
+        run: pip-audit -r backend/requirements.txt --desc
+
+      - name: Auditar dependencias do CI (requirements.txt)
+        run: pip-audit -r requirements.txt --desc
+
+  sca-trivy-repositorio:
+    name: Dependencias, segredos e IaC - Trivy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar relatorio completo (SARIF)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          format: sarif
+          output: trivy-fs.sarif
+          exit-code: "0"
+
+      - name: Publicar resultados na aba Security
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
+
+      - name: Bloquear se houver vulnerabilidade HIGH/CRITICAL corrigivel
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+        env:
+          TRIVY_SKIP_DB_UPDATE: "true"
+          TRIVY_SKIP_JAVA_DB_UPDATE: "true"
+
+  # ---------------------------------------------------------------------------
+  # Conteiner - constroi a imagem e procura vulnerabilidades no SO e nas libs
+  # ---------------------------------------------------------------------------
+  scan-conteiner:
+    name: Conteiner - Trivy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Construir imagem localmente (sem publicar)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          tags: papellog:scan
+
+      - name: Gerar relatorio completo (SARIF)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: papellog:scan
+          format: sarif
+          output: trivy-image.sarif
+          exit-code: "0"
+
+      - name: Publicar resultados na aba Security
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - name: Bloquear se houver vulnerabilidade HIGH/CRITICAL corrigivel
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: papellog:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+        env:
+          TRIVY_SKIP_DB_UPDATE: "true"
+          TRIVY_SKIP_JAVA_DB_UPDATE: "true"

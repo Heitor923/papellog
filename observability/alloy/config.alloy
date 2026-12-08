@@ -1,0 +1,50 @@
+// Descobre os conteineres Docker e envia os logs para o Loki.
+discovery.docker "conteineres" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "conteineres" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+}
+
+loki.source.docker "conteineres" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.conteineres.targets
+  relabel_rules = discovery.relabel.conteineres.rules
+  forward_to    = [loki.process.json.receiver]
+}
+
+// Os logs do Django sao JSON: extrai o nivel como label para filtrar no Grafana.
+loki.process "json" {
+  stage.json {
+    expressions = { level = "level" }
+  }
+
+  stage.labels {
+    values = { level = "" }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

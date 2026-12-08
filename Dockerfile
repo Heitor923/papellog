@@ -4,11 +4,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
+# Aplica correcoes de seguranca dos pacotes do sistema da imagem base.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app/backend
 
 # Dependencias primeiro para aproveitar o cache de camadas.
 COPY backend/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
 
 # Copia somente o backend; o .dockerignore exclui segredos locais.
 COPY backend/ ./
@@ -21,11 +27,16 @@ RUN SECRET_KEY=chave-temporaria-apenas-para-build \
     DB_PASSWORD=build \
     python manage.py collectstatic --noinput
 
+# Metricas Prometheus compartilhadas entre os workers do Gunicorn.
+ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-multiproc
+
 # Executar o servidor sem privilegios de root.
 RUN useradd --create-home --uid 10001 appuser \
-    && chown -R appuser:appuser /app
+    && mkdir -p "$PROMETHEUS_MULTIPROC_DIR" \
+    && chown -R appuser:appuser /app "$PROMETHEUS_MULTIPROC_DIR"
 USER appuser
 
 EXPOSE 8000
 
-CMD ["gunicorn", "papellog.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]
+# Bind, workers e hooks de metricas ficam em backend/gunicorn.conf.py.
+CMD ["gunicorn", "papellog.wsgi:application"]
