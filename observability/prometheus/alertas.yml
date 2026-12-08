@@ -1,0 +1,30 @@
+groups:
+  - name: papellog
+    rules:
+      - alert: PapelLogFora
+        expr: up{job="papellog"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PapelLog nao responde ao Prometheus"
+
+      - alert: TaxaDeErros5xxAlta
+        expr: |
+          sum(rate(django_http_responses_total_by_status_total{status=~"5.."}[5m]))
+            / sum(rate(django_http_responses_total_by_status_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mais de 5% das respostas sao erros 5xx"
+
+      - alert: LatenciaP95Alta
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(django_http_requests_latency_including_middlewares_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latencia p95 acima de 1 segundo"

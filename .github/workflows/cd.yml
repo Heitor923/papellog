@@ -63,9 +63,16 @@ jobs:
           python manage.py migrate --noinput
           python manage.py test
 
+  seguranca:
+    name: Gate de seguranca (DevSecOps)
+    uses: ./.github/workflows/devsecops.yml
+    permissions:
+      contents: read
+      security-events: write
+
   publicar:
     name: Construir e publicar imagem no GHCR
-    needs: validar
+    needs: [validar, seguranca]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -111,16 +118,30 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Construir e publicar imagem
+      - name: Construir imagem
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
-          push: true
+          load: true
+          push: false
           tags: ${{ steps.versao.outputs.image }}:${{ steps.versao.outputs.tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Escanear a imagem que sera publicada (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.versao.outputs.image }}:${{ steps.versao.outputs.tag }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+      - name: Publicar imagem aprovada
+        run: docker push "${{ steps.versao.outputs.image }}:${{ steps.versao.outputs.tag }}"
 
   homologacao:
     name: Deploy automatico em homologacao temporaria
@@ -216,6 +237,13 @@ jobs:
             --max-time 5 \
             http://127.0.0.1:8000/web/login/ > /dev/null
           echo "Deploy validado: Django respondeu em /web/login/"
+
+      - name: Verificar telemetria (/metrics)
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 5 \
+            http://127.0.0.1:8000/metrics | grep -q "django_http_requests_total_by_method"
+          echo "Telemetria validada: metricas Prometheus expostas em /metrics"
 
       - name: Mostrar logs se houver falha
         if: failure()

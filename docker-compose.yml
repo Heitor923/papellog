@@ -24,7 +24,8 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY no .env}
       DEBUG: "False"
-      ALLOWED_HOSTS: "localhost,127.0.0.1"
+      # "web" permite que o Prometheus colete /metrics pela rede interna.
+      ALLOWED_HOSTS: "localhost,127.0.0.1,web"
       DB_NAME: papellog
       DB_USER: papellog
       DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
@@ -33,16 +34,93 @@ services:
       SECURE_SSL_REDIRECT: "False"
       SESSION_COOKIE_SECURE: "False"
       CSRF_COOKIE_SECURE: "False"
+      LOG_LEVEL: INFO
+      LOG_FORMAT: json
     depends_on:
       db:
         condition: service_healthy
-    
+
     command:
       - sh
       - -c
       - |
         python manage.py migrate --noinput &&
-        exec gunicorn papellog.wsgi:application --bind 0.0.0.0:8000 --workers 2
+        exec gunicorn papellog.wsgi:application
+
+  # -------------------------------------------------------------------------
+  # Observabilidade
+  # -------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - web
+      - cadvisor
+
+  # Consumo de CPU, memoria e rede de cada conteiner.
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+  loki:
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki_data:/loki
+
+  # Le os logs dos conteineres e envia para o Loki.
+  alloy:
+    image: grafana/alloy:v1.5.1
+    restart: unless-stopped
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Defina GRAFANA_ADMIN_PASSWORD no .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/papellog.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - loki
 
 volumes:
   postgres_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
