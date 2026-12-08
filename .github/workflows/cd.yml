@@ -131,7 +131,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Escanear a imagem que sera publicada (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: ${{ steps.versao.outputs.image }}:${{ steps.versao.outputs.tag }}
