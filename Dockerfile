@@ -12,9 +12,11 @@ RUN apt-get update \
 WORKDIR /app/backend
 
 # Dependencias primeiro para aproveitar o cache de camadas.
+# O pip e removido em seguida: ele nao e usado em execucao e carrega
+# bibliotecas embutidas (ex.: setuptools) que o Trivy aponta como vulneraveis.
 COPY backend/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y pip
 
 # Copia somente o backend; o .dockerignore exclui segredos locais.
 COPY backend/ ./
