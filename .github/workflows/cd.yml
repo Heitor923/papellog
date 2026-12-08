@@ -42,10 +42,10 @@ jobs:
       DB_PORT: "5432"
     steps:
       - name: Baixar codigo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -82,7 +82,7 @@ jobs:
       tag: ${{ steps.versao.outputs.tag }}
     steps:
       - name: Baixar codigo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Conferir Dockerfile
         run: |
@@ -284,7 +284,7 @@ jobs:
         shell: powershell
     steps:
       - name: Baixar codigo (arquivos do Docker Compose)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Autenticar no GHCR
         uses: docker/login-action@v4
