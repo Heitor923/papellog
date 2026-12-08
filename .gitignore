@@ -12,3 +12,6 @@ __pycache__/
 
 # Resultados de scans locais
 scan-local/
+
+# Runner self-hosted do GitHub (contem credenciais; nunca versionar)
+actions-runner/
