@@ -2,6 +2,8 @@ import json
 import logging
 
 from django.http import HttpResponse
+from unittest import mock
+
 from django.test import RequestFactory, TestCase, override_settings
 
 from core.observabilidade.formatters import JsonFormatter
@@ -86,3 +88,11 @@ class ProcessosCollectorTest(TestCase):
 
         self.assertIn(b'papellog_container_memory_rss_bytes', resposta.content)
         self.assertIn(b'papellog_container_cpu_seconds_total', resposta.content)
+
+
+class VersaoTest(TestCase):
+    def test_expoe_versao_em_execucao(self):
+        with mock.patch.dict('os.environ', {'APP_VERSION': 'sha-abc123'}):
+            resposta = self.client.get('/metrics')
+
+        self.assertIn(b'papellog_build_info{version="sha-abc123"} 1.0', resposta.content)

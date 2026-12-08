@@ -1,0 +1,6 @@
+# Usado pelo job "deploy-local" do CD: troca o build local pela imagem
+# publicada no GHCR (ex.: ghcr.io/heitor923/papellog:sha-1a2b3c4d5e6f).
+services:
+  web:
+    image: ${PAPELLOG_IMAGE:?Defina PAPELLOG_IMAGE com a imagem a implantar}
+    pull_policy: always
