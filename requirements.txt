@@ -13,5 +13,5 @@ psycopg==3.3.9
 PyJWT==2.15.1
 python-decouple==3.8
 sqlparse==0.6.1
-tzdata==2026.2
+tzdata==2026.6
 whitenoise==6.12.0
