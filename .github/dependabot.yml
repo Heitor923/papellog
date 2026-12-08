@@ -1,23 +1,50 @@
 version: 2
+
 updates:
+  # Dependencias Python da imagem Docker
   - package-ecosystem: pip
     directory: /backend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Permanecer no Django 5.2 LTS (suporte ate abril de 2028).
+      # A migracao para 6.x deve ser planejada e feita manualmente.
+      - dependency-name: django
+        update-types: ["version-update:semver-major"]
+    groups:
+      # Atualizacoes pequenas de todas as libs chegam juntas em um unico PR.
+      dependencias-python:
+        update-types: ["minor", "patch"]
 
+  # Dependencias Python usadas no CI
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: django
+        update-types: ["version-update:semver-major"]
+    groups:
+      dependencias-python:
+        update-types: ["minor", "patch"]
 
+  # Imagem base do Dockerfile
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Manter Python 3.12; troca de versao do Python e feita manualmente.
+      - dependency-name: python
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
+  # Versoes das GitHub Actions usadas nos workflows
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
