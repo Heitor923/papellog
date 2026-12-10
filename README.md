@@ -185,7 +185,7 @@ Outras medidas aplicadas:
 - **Portão de segurança no CD:** a imagem só é publicada no GHCR se os testes e todo o DevSecOps passarem. O Trivy roda de novo sobre a imagem exata que será publicada.
 - **Actions fixadas por hash:** o Trivy é referenciado pelo SHA do commit, não por tag (ver post-mortem).
 - **Imagem endurecida:** `apt-get upgrade` dos pacotes do sistema, execução como usuário sem privilégios (`uid 10001`) e remoção do `pip` da imagem final.
-- **Relatórios em SARIF** enviados para *Security → Code scanning* do GitHub, incluindo achados que não bloqueiam.
+- **Relatórios em SARIF** enviados para *Security → Code scanning* do GitHub. No Trivy, só entram vulnerabilidades com correção disponível, para a aba mostrar apenas o que é acionável.
 
 Detalhes e comandos para rodar as verificações localmente: [`docs/devsecops.md`](./docs/devsecops.md).
 
@@ -196,8 +196,6 @@ homologação, ele baixa a imagem recém-publicada no GHCR, substitui o contêin
 (`docker-compose.deploy.yml`), confere em `/metrics` que a nova versão está em execução e cria uma
 anotação no Grafana. Assim o dashboard mostra a versão implantada e uma linha marcando o momento de
 cada deploy. O job só roda em push na `main` e com a variável `DEPLOY_LOCAL_ENABLED=true`.
-
-Configuração do runner e roteiro da apresentação: [`docs/demo.md`](./docs/demo.md).
 
 ### Versionamento e rollback
 
@@ -356,7 +354,7 @@ Probabilidade (P) e impacto (I) avaliados como **Baixo / Médio / Alto**.
 
 | # | Risco | P | I | Mitigação implementada | Risco residual |
 |---|---|---|---|---|---|
-| R1 | Vulnerabilidade conhecida em dependência Python | Alto | Alto | pip-audit e Trivy bloqueiam o pipeline; Dependabot semanal; execução agendada do DevSecOps | Vulnerabilidades ainda sem correção (*unfixed*) não bloqueiam; ficam visíveis na aba Security |
+| R1 | Vulnerabilidade conhecida em dependência Python | Alto | Alto | pip-audit e Trivy bloqueiam o pipeline; Dependabot semanal; execução agendada do DevSecOps | Vulnerabilidades ainda sem correção (*unfixed*) não bloqueiam nem geram alerta; passam a aparecer quando a correção é publicada (scan semanal) |
 | R2 | Vulnerabilidade na imagem base (Debian/Python) | Médio | Alto | `apt-get upgrade` no build; Trivy na imagem antes do push; pip removido; Dependabot para a imagem base | Nova CVE entre um build e outro |
 | R3 | Segredo commitado (senha, `SECRET_KEY`) | Médio | Alto | `.env` no `.gitignore` e `.dockerignore`; Trivy e Semgrep procuram segredos; secrets do GitHub no CD | Segredo já presente no histórico do Git precisaria ser revogado |
 | R4 | Falha de autenticação ou permissão | Baixo | Alto | JWT com PyJWT atualizado; perfis ADMIN/FUNCIONARIO; testes de permissão; Bandit e Semgrep | — |
@@ -644,7 +642,7 @@ papellog/
 │   ├── prometheus/             # Coleta e alertas
 │   ├── alloy/                  # Envio de logs ao Loki
 │   └── grafana/                # Fontes de dados e dashboard provisionados
-├── docs/                       # devsecops.md, observabilidade.md, rollback.md, demo.md
+├── docs/                       # devsecops.md, observabilidade.md, rollback.md
 ├── Diagrama/                   # Classes, domínio e banco
 ├── Dockerfile
 ├── docker-compose.yml          # Aplicação + stack de observabilidade
