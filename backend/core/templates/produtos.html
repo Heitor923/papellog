@@ -1,123 +1,130 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block page_title %}Produtos{% endblock %}
+{% block crumbs %}<span aria-current="page">Produtos</span>{% endblock %}
 {% block conteudo %}
 
-<div class="page-header">
-  <div class="page-header-left">
-    <h2>Produtos</h2>
-    <p>Catálogo de produtos e controle de estoque</p>
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Produtos</h1>
+    <p class="page-lede">Catálogo da loja com preço, estoque atual e estoque mínimo de cada item.</p>
   </div>
-</div>
+</header>
 
 {% if user.perfil == 'ADMIN' %}
-<div class="card mb-6">
-  <div class="card-header"><i class="bi bi-box-seam"></i> Cadastrar novo produto</div>
-  <div class="card-body">
+<details class="sheet composer mb-6" {% if not produtos %}open{% endif %}>
+  <summary>
+    <span class="plus">{% icon "plus" %}</span>
+    Cadastrar produto
+    <span class="summary-hint">Disponível apenas para administradores</span>
+  </summary>
+  <div class="composer-body">
     <form method="post">
       {% csrf_token %}
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Nome</label>
-          <input type="text" name="nome" class="form-control" placeholder="Nome do produto" required>
+      <div class="form-grid">
+        <div class="field span-4">
+          <label class="label" for="p-nome">Nome<span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="p-nome" name="nome" class="input" placeholder="Nome do produto" required>
         </div>
-        <div class="form-group">
-          <label class="form-label">SKU</label>
-          <input type="text" name="sku" class="form-control td-mono" placeholder="COD-001" required>
+        <div class="field span-2">
+          <label class="label" for="p-sku">SKU<span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="p-sku" name="sku" class="input input-code" placeholder="COD-001" autocapitalize="characters" required>
         </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Descrição</label>
-        <textarea name="descricao" class="form-control" rows="2" placeholder="Descrição do produto"></textarea>
-      </div>
-      <div class="form-row-3">
-        <div class="form-group">
-          <label class="form-label">Preço (R$)</label>
-          <input type="number" name="preco" class="form-control" step="0.01" min="0" placeholder="0,00" required>
+        <div class="field">
+          <label class="label" for="p-desc">Descrição <span class="opt">(opcional)</span></label>
+          <textarea id="p-desc" name="descricao" class="input" rows="2" placeholder="Detalhes que ajudam a identificar o produto"></textarea>
         </div>
-        <div class="form-group">
-          <label class="form-label">Estoque atual</label>
-          <input type="number" name="estoqueAtual" class="form-control" min="0" value="0" required>
+        <div class="field span-2">
+          <label class="label" for="p-preco">Preço<span class="req" aria-hidden="true">*</span></label>
+          <div class="input-affix">
+            <span class="prefix">R$</span>
+            <input type="number" id="p-preco" name="preco" class="input" step="0.01" min="0" placeholder="0,00" inputmode="decimal" required>
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Estoque mínimo</label>
-          <input type="number" name="estoqueMinimo" class="form-control" min="0" value="0" required>
+        <div class="field span-2">
+          <label class="label" for="p-est">Estoque atual<span class="req" aria-hidden="true">*</span></label>
+          <input type="number" id="p-est" name="estoqueAtual" class="input" min="0" value="0" inputmode="numeric" required>
         </div>
-      </div>
-      <div class="form-group">
-        <label class="form-check">
-          <input type="checkbox" name="ativo" checked> Produto ativo
-        </label>
+        <div class="field span-2">
+          <label class="label" for="p-min">Estoque mínimo<span class="req" aria-hidden="true">*</span></label>
+          <input type="number" id="p-min" name="estoqueMinimo" class="input" min="0" value="0" inputmode="numeric" aria-describedby="p-min-hint" required>
+          <p class="hint" id="p-min-hint">Abaixo disso, o produto entra em alerta</p>
+        </div>
+        <div class="field">
+          <label class="switch">
+            <input type="checkbox" name="ativo" checked>
+            <span class="switch-text">Produto ativo<small>Produtos inativos não aparecem na tela de vendas</small></span>
+          </label>
+        </div>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Cadastrar produto</button>
+        <button type="submit" class="btn btn-primary">{% icon "package-plus" %} Cadastrar produto</button>
       </div>
     </form>
   </div>
-</div>
+</details>
 {% endif %}
 
-<div class="table-wrap">
-  <div class="table-head">
-    <div class="table-head-title"><i class="bi bi-box-seam text-muted"></i> Produtos cadastrados</div>
-    <span class="badge" style="background:#F3F4F6; color:#6B7280; border:1px solid #E5E7EB;">{{ produtos|length }}</span>
+<div class="sheet">
+  <div class="sheet-head">
+    <h2 class="sheet-title">Produtos cadastrados <span class="count">{{ produtos|length }}</span></h2>
   </div>
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th><th>Nome</th><th>SKU</th><th>Preço</th>
-        <th>Estoque</th><th>Mínimo</th><th>Situação</th><th>Status</th>
-        {% if user.perfil == 'ADMIN' %}<th>Ações</th>{% endif %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for produto in produtos %}
-      <tr>
-        <td class="td-id">#{{ produto.id }}</td>
-        <td class="td-strong">{{ produto.nome }}</td>
-        <td class="td-mono text-muted">{{ produto.sku }}</td>
-        <td class="font-semibold">R$ {{ produto.preco }}</td>
-        <td class="{% if produto.estoqueAtual <= produto.estoqueMinimo %}text-danger font-semibold{% endif %}">
-          {{ produto.estoqueAtual }}
-        </td>
-        <td class="text-muted">{{ produto.estoqueMinimo }}</td>
-        <td>
-          {% if produto.estoqueAtual <= produto.estoqueMinimo %}
-          <span class="badge badge-cancelada"><i class="bi bi-exclamation-triangle"></i> Baixo</span>
-          {% else %}
-          <span class="badge badge-finalizada"><i class="bi bi-check"></i> Normal</span>
+  <div class="table-scroll">
+    <table class="data-table is-stacked">
+      <thead>
+        <tr>
+          <th scope="col">ID</th><th scope="col">Produto</th><th scope="col">SKU</th><th scope="col" class="is-num">Preço</th>
+          <th scope="col" class="is-num">Estoque</th><th scope="col" class="is-num">Mínimo</th><th scope="col">Situação</th><th scope="col">Status</th>
+          {% if user.perfil == 'ADMIN' %}<th scope="col" class="is-actions"><span class="sr-only">Ações</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for produto in produtos %}
+        <tr>
+          <td class="cell-id" data-label="ID">#{{ produto.id }}</td>
+          <td class="cell-strong is-primary" data-label="Produto">{{ produto.nome }}</td>
+          <td class="cell-code" data-label="SKU">{{ produto.sku }}</td>
+          <td class="is-num cell-strong" data-label="Preço">R$ {{ produto.preco|floatformat:"2g" }}</td>
+          <td class="is-num {% if produto.estoqueAtual <= produto.estoqueMinimo %}cell-danger{% endif %}" data-label="Estoque">{{ produto.estoqueAtual }}</td>
+          <td class="is-num is-muted" data-label="Mínimo">{{ produto.estoqueMinimo }}</td>
+          <td data-label="Situação">
+            {% if produto.estoqueAtual <= produto.estoqueMinimo %}
+            <span class="badge badge-danger">Estoque baixo</span>
+            {% else %}
+            <span class="badge badge-success">Normal</span>
+            {% endif %}
+          </td>
+          <td data-label="Status">
+            {% if produto.ativo %}<span class="badge badge-funcionario no-dot">Ativo</span>{% else %}<span class="badge badge-neutral no-dot">Inativo</span>{% endif %}
+          </td>
+          {% if user.perfil == 'ADMIN' %}
+          <td class="is-actions">
+            <div class="row-actions">
+              <a href="/web/produtos/{{ produto.id }}/editar/" class="btn btn-quiet btn-sm">{% icon "pencil" %} Editar</a>
+              <form method="post" action="/web/produtos/{{ produto.id }}/excluir/"
+                    data-confirm="{{ produto.nome }} será removido do catálogo. Esta ação não pode ser desfeita."
+                    data-confirm-title="Excluir produto?" data-confirm-action="Excluir produto">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger-quiet btn-sm btn-icon" aria-label="Excluir {{ produto.nome }}">{% icon "trash-2" %}</button>
+              </form>
+            </div>
+          </td>
           {% endif %}
-        </td>
-        <td>
-          {% if produto.ativo %}
-          <span class="badge badge-finalizada">Ativo</span>
-          {% else %}
-          <span class="badge" style="background:#F3F4F6;color:#6B7280;border:1px solid #E5E7EB;">Inativo</span>
-          {% endif %}
-        </td>
-        {% if user.perfil == 'ADMIN' %}
-        <td>
-          <div class="td-actions">
-            <a href="/web/produtos/{{ produto.id }}/editar/" class="btn btn-ghost btn-sm">
-              <i class="bi bi-pencil"></i> Editar
-            </a>
-            <form method="post" action="/web/produtos/{{ produto.id }}/excluir/" style="display:inline;"
-                  onsubmit="return confirm('Excluir {{ produto.nome }}?');">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
-            </form>
-          </div>
-        </td>
-        {% endif %}
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="{% if user.perfil == 'ADMIN' %}9{% else %}8{% endif %}">
-          <div class="empty-state"><i class="bi bi-box-seam"></i><p>Nenhum produto cadastrado.</p></div>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="{% if user.perfil == 'ADMIN' %}9{% else %}8{% endif %}" class="is-empty">
+            {% if user.perfil == 'ADMIN' %}
+            {% include 'partials/empty.html' with icone="package" titulo="Nenhum produto cadastrado" texto="Use o formulário acima para cadastrar o primeiro produto." %}
+            {% else %}
+            {% include 'partials/empty.html' with icone="package" titulo="Nenhum produto cadastrado" texto="Peça a um administrador para cadastrar os produtos da loja." %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 {% endblock %}

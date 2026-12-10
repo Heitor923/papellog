@@ -1,106 +1,102 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block page_title %}Usuários{% endblock %}
+{% block crumbs %}<span aria-current="page">Usuários</span>{% endblock %}
 {% block conteudo %}
 
-<div class="page-header">
-  <div class="page-header-left">
-    <h2>Usuários</h2>
-    <p>Gerenciamento da equipe do sistema</p>
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Usuários</h1>
+    <p class="page-lede">Quem acessa o sistema e com qual perfil. Administradores gerenciam cadastros e autorizam cancelamentos.</p>
   </div>
-</div>
+</header>
 
-<div class="card mb-6">
-  <div class="card-header"><i class="bi bi-person-plus"></i> Criar novo usuário</div>
-  <div class="card-body">
+<details class="sheet composer mb-6">
+  <summary>
+    <span class="plus">{% icon "plus" %}</span>
+    Criar usuário
+    <span class="summary-hint">A senha inicial pode ser trocada depois</span>
+  </summary>
+  <div class="composer-body">
     <form method="post">
       {% csrf_token %}
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Username</label>
-          <input type="text" name="username" class="form-control td-mono" placeholder="nome.sobrenome" required>
+      <div class="form-grid">
+        <div class="field span-3">
+          <label class="label" for="u-user">Usuário de acesso<span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="u-user" name="username" class="input input-code" placeholder="nome.sobrenome" autocomplete="off" autocapitalize="none" spellcheck="false" required>
         </div>
-        <div class="form-group">
-          <label class="form-label">Nome completo</label>
-          <input type="text" name="nome" class="form-control" placeholder="Nome do usuário">
+        <div class="field span-3">
+          <label class="label" for="u-nome">Nome completo <span class="opt">(opcional)</span></label>
+          <input type="text" id="u-nome" name="nome" class="input" placeholder="Nome do usuário" autocomplete="off">
         </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">E-mail</label>
-          <input type="email" name="email" class="form-control" placeholder="email@exemplo.com">
+        <div class="field span-3">
+          <label class="label" for="u-email">E-mail <span class="opt">(opcional)</span></label>
+          <input type="email" id="u-email" name="email" class="input" placeholder="email@exemplo.com" autocomplete="off">
         </div>
-        <div class="form-group">
-          <label class="form-label">Senha inicial</label>
-          <input type="password" name="senha" class="form-control" placeholder="Mínimo 8 caracteres" required>
+        <div class="field span-3">
+          <label class="label" for="u-senha">Senha inicial<span class="req" aria-hidden="true">*</span></label>
+          <div class="input-affix">
+            <input type="password" id="u-senha" name="senha" class="input" autocomplete="new-password" aria-describedby="u-senha-hint" required>
+            <button type="button" class="affix-btn" data-toggle-password="u-senha" aria-label="Mostrar senha" aria-pressed="false">{% icon "eye" %}</button>
+          </div>
+          <p class="hint" id="u-senha-hint">Mínimo de 8 caracteres</p>
         </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Perfil</label>
-          <select name="perfil" class="form-control">
+        <div class="field span-3">
+          <label class="label" for="u-perfil">Perfil</label>
+          <select id="u-perfil" name="perfil" class="input">
             {% for valor, label in perfis %}
             <option value="{{ valor }}">{{ label }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="form-group" style="justify-content:flex-end; display:flex; align-items:flex-end; padding-bottom:16px;">
-          <label class="form-check">
-            <input type="checkbox" name="ativo" checked> Usuário ativo
+        <div class="field span-3 field-end">
+          <label class="switch switch-field">
+            <input type="checkbox" name="ativo" checked>
+            <span class="switch-text">Usuário ativo</span>
           </label>
         </div>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus"></i> Criar usuário</button>
+        <button type="submit" class="btn btn-primary">{% icon "user-plus" %} Criar usuário</button>
       </div>
     </form>
   </div>
-</div>
+</details>
 
-<div class="table-wrap">
-  <div class="table-head">
-    <div class="table-head-title"><i class="bi bi-people text-muted"></i> Usuários cadastrados</div>
+<div class="sheet">
+  <div class="sheet-head">
+    <h2 class="sheet-title">Equipe <span class="count">{{ usuarios|length }}</span></h2>
   </div>
-  <table>
-    <thead>
-      <tr><th>ID</th><th>Username</th><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th>Ações</th></tr>
-    </thead>
-    <tbody>
-      {% for usuario in usuarios %}
-      <tr>
-        <td class="td-id">#{{ usuario.id }}</td>
-        <td class="td-mono font-semibold">{{ usuario.username }}</td>
-        <td class="td-strong">{{ usuario.nome }}</td>
-        <td class="text-muted text-sm">{{ usuario.email|default:"—" }}</td>
-        <td>
-          {% if usuario.perfil == 'ADMIN' %}
-          <span class="badge badge-admin"><i class="bi bi-shield-check"></i> Admin</span>
-          {% else %}
-          <span class="badge badge-funcionario"><i class="bi bi-person"></i> Funcionário</span>
-          {% endif %}
-        </td>
-        <td>
-          {% if usuario.ativo %}
-          <span class="badge badge-finalizada">Ativo</span>
-          {% else %}
-          <span class="badge badge-cancelada">Inativo</span>
-          {% endif %}
-        </td>
-        <td>
-          <div class="td-actions">
-            <a href="/web/usuarios/{{ usuario.id }}/editar/" class="btn btn-ghost btn-sm">
-              <i class="bi bi-pencil"></i> Editar
-            </a>
-            <a href="/web/usuarios/{{ usuario.id }}/senha/" class="btn btn-ghost btn-sm">
-              <i class="bi bi-key"></i> Senha
-            </a>
-          </div>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="7"><div class="empty-state"><i class="bi bi-people"></i><p>Nenhum usuário cadastrado.</p></div></td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table class="data-table is-stacked">
+      <thead>
+        <tr><th scope="col">Pessoa</th><th scope="col">Usuário</th><th scope="col">E-mail</th><th scope="col">Perfil</th><th scope="col">Status</th><th scope="col" class="is-actions"><span class="sr-only">Ações</span></th></tr>
+      </thead>
+      <tbody>
+        {% for usuario in usuarios %}
+        <tr>
+          <td class="cell-strong is-primary" data-label="Pessoa">{{ usuario.nome|default:usuario.username }}<span class="cell-sub">#{{ usuario.id }}</span></td>
+          <td class="cell-code" data-label="Usuário">{{ usuario.username }}</td>
+          <td class="is-muted" data-label="E-mail">{{ usuario.email|default:"—" }}</td>
+          <td data-label="Perfil">
+            {% if usuario.perfil == 'ADMIN' %}<span class="badge badge-admin">Administrador</span>{% else %}<span class="badge badge-funcionario">Funcionário</span>{% endif %}
+          </td>
+          <td data-label="Status">
+            {% if usuario.ativo %}<span class="badge badge-success">Ativo</span>{% else %}<span class="badge badge-neutral">Inativo</span>{% endif %}
+          </td>
+          <td class="is-actions">
+            <div class="row-actions">
+              <a href="/web/usuarios/{{ usuario.id }}/editar/" class="btn btn-quiet btn-sm">{% icon "pencil" %} Editar</a>
+              <a href="/web/usuarios/{{ usuario.id }}/senha/" class="btn btn-quiet btn-sm">{% icon "key-round" %} Senha</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="is-empty">{% include 'partials/empty.html' with icone="users" titulo="Nenhum usuário cadastrado" %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 {% endblock %}

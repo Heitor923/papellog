@@ -1,50 +1,58 @@
 {% extends 'base.html' %}
-{% block page_title %}Editar Cliente{% endblock %}
+{% load ui %}
+{% block page_title %}Editar cliente{% endblock %}
+{% block crumbs %}<a href="/web/clientes/">Clientes</a>{% icon "chevron-right" %}<span aria-current="page">{{ cliente.nome }}</span>{% endblock %}
 {% block conteudo %}
 
-<div class="page-header">
-  <div class="page-header-left">
-    <h2>Editar Cliente</h2>
-    <p>Atualize os dados do cliente</p>
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Editar cliente</h1>
+    <p class="page-lede">Atualize os dados de contato de {{ cliente.nome }}.</p>
   </div>
-  <a href="/web/clientes/" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Voltar</a>
-</div>
+  <div class="page-actions">
+    <a href="/web/clientes/" class="btn btn-secondary">{% icon "arrow-left" %} Voltar para clientes</a>
+  </div>
+</header>
 
-<div class="card" style="max-width:640px;">
-  <div class="card-header"><i class="bi bi-pencil"></i> {{ cliente.nome }}</div>
-  <div class="card-body">
-    <form method="post">
-      {% csrf_token %}
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Nome completo</label>
-          <input type="text" name="nome" class="form-control" value="{{ cliente.nome }}" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">CPF <span class="text-muted">(somente números)</span></label>
-          <input type="text" name="cpf" class="form-control td-mono" value="{{ cliente.cpf }}" maxlength="11" required>
-        </div>
+<div class="edit-layout">
+  <form method="post" class="sheet sheet-body-lg">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field span-4">
+        <label class="label" for="c-nome">Nome completo<span class="req" aria-hidden="true">*</span></label>
+        <input type="text" id="c-nome" name="nome" class="input" value="{{ cliente.nome }}" required>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">E-mail</label>
-          <input type="email" name="email" class="form-control" value="{{ cliente.email }}" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Telefone</label>
-          <input type="text" name="telefone" class="form-control" value="{{ cliente.telefone }}">
-        </div>
+      <div class="field span-2">
+        <label class="label" for="c-cpf">CPF<span class="req" aria-hidden="true">*</span></label>
+        <input type="text" id="c-cpf" name="cpf" class="input input-code" value="{{ cliente.cpf }}" maxlength="11" inputmode="numeric" aria-describedby="c-cpf-hint" required>
+        <p class="hint" id="c-cpf-hint">Somente números</p>
       </div>
-      <div class="form-group">
-        <label class="form-label">Endereço</label>
-        <input type="text" name="endereco" class="form-control" value="{{ cliente.endereco }}">
+      <div class="field span-3">
+        <label class="label" for="c-email">E-mail<span class="req" aria-hidden="true">*</span></label>
+        <input type="email" id="c-email" name="email" class="input" value="{{ cliente.email }}" required>
       </div>
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Salvar alterações</button>
-        <a href="/web/clientes/" class="btn btn-ghost">Cancelar</a>
+      <div class="field span-3">
+        <label class="label" for="c-tel">Telefone <span class="opt">(opcional)</span></label>
+        <input type="text" id="c-tel" name="telefone" class="input" value="{{ cliente.telefone }}" inputmode="tel">
       </div>
-    </form>
-  </div>
+      <div class="field">
+        <label class="label" for="c-end">Endereço <span class="opt">(opcional)</span></label>
+        <input type="text" id="c-end" name="endereco" class="input" value="{{ cliente.endereco }}">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% icon "check" %} Salvar alterações</button>
+      <a href="/web/clientes/" class="btn btn-quiet">Descartar</a>
+    </div>
+  </form>
+
+  <aside class="edit-aside" aria-label="Resumo do cadastro">
+    <h2>Cadastro</h2>
+    <dl>
+      <div><dt>Código</dt><dd>#{{ cliente.id }}</dd></div>
+      <div><dt>CPF atual</dt><dd>{{ cliente.cpf }}</dd></div>
+    </dl>
+  </aside>
 </div>
 
 {% endblock %}

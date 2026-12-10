@@ -1,0 +1,6 @@
+{% load ui %}<div class="empty{% if small %} empty-sm{% endif %}">
+  <div class="empty-icon">{% icon icone|default:"inbox" %}</div>
+  <p class="empty-title">{{ titulo }}</p>
+  {% if texto %}<p class="empty-text">{{ texto }}</p>{% endif %}
+  {% if acao_url %}<a class="btn btn-secondary btn-sm" href="{{ acao_url }}">{{ acao_label }}</a>{% endif %}
+</div>
