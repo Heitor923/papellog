@@ -1,95 +1,94 @@
 {% extends 'base.html' %}
+{% load ui %}
 {% block page_title %}Clientes{% endblock %}
+{% block crumbs %}<span aria-current="page">Clientes</span>{% endblock %}
 {% block conteudo %}
 
-<div class="page-header">
-  <div class="page-header-left">
-    <h2>Clientes</h2>
-    <p>Gerencie o cadastro de clientes</p>
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Clientes</h1>
+    <p class="page-lede">Cadastre quem compra na loja e mantenha os contatos em dia.</p>
   </div>
-</div>
+</header>
 
-<!-- Formulário de cadastro -->
-<div class="card mb-6">
-  <div class="card-header"><i class="bi bi-person-plus"></i> Cadastrar novo cliente</div>
-  <div class="card-body">
+<details class="sheet composer mb-6" {% if not clientes %}open{% endif %}>
+  <summary>
+    <span class="plus">{% icon "plus" %}</span>
+    Cadastrar cliente
+    <span class="summary-hint">Nome, CPF e e-mail são obrigatórios</span>
+  </summary>
+  <div class="composer-body">
     <form method="post">
       {% csrf_token %}
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Nome completo</label>
-          <input type="text" name="nome" class="form-control" placeholder="Nome do cliente" required>
+      <div class="form-grid">
+        <div class="field span-4">
+          <label class="label" for="c-nome">Nome completo<span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="c-nome" name="nome" class="input" placeholder="Nome do cliente" autocomplete="off" required>
         </div>
-        <div class="form-group">
-          <label class="form-label">CPF <span class="text-muted">(somente números)</span></label>
-          <input type="text" name="cpf" class="form-control td-mono" placeholder="00000000000" maxlength="11" required>
+        <div class="field span-2">
+          <label class="label" for="c-cpf">CPF<span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="c-cpf" name="cpf" class="input input-code" placeholder="00000000000" maxlength="11" inputmode="numeric" autocomplete="off" aria-describedby="c-cpf-hint" required>
+          <p class="hint" id="c-cpf-hint">Somente números, 11 dígitos</p>
         </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">E-mail</label>
-          <input type="email" name="email" class="form-control" placeholder="email@exemplo.com" required>
+        <div class="field span-3">
+          <label class="label" for="c-email">E-mail<span class="req" aria-hidden="true">*</span></label>
+          <input type="email" id="c-email" name="email" class="input" placeholder="email@exemplo.com" autocomplete="off" required>
         </div>
-        <div class="form-group">
-          <label class="form-label">Telefone</label>
-          <input type="text" name="telefone" class="form-control" placeholder="(00) 00000-0000">
+        <div class="field span-3">
+          <label class="label" for="c-tel">Telefone <span class="opt">(opcional)</span></label>
+          <input type="text" id="c-tel" name="telefone" class="input" placeholder="(00) 00000-0000" inputmode="tel" autocomplete="off">
         </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Endereço</label>
-        <input type="text" name="endereco" class="form-control" placeholder="Rua, número, bairro">
+        <div class="field">
+          <label class="label" for="c-end">Endereço <span class="opt">(opcional)</span></label>
+          <input type="text" id="c-end" name="endereco" class="input" placeholder="Rua, número, bairro" autocomplete="off">
+        </div>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Cadastrar cliente</button>
+        <button type="submit" class="btn btn-primary">{% icon "user-plus" %} Cadastrar cliente</button>
       </div>
     </form>
   </div>
-</div>
+</details>
 
-<!-- Listagem -->
-<div class="table-wrap">
-  <div class="table-head">
-    <div class="table-head-title"><i class="bi bi-people text-muted"></i> Clientes cadastrados</div>
-    <span class="badge" style="background:#F3F4F6; color:#6B7280; border:1px solid #E5E7EB;">{{ clientes|length }}</span>
+<div class="sheet">
+  <div class="sheet-head">
+    <h2 class="sheet-title">Clientes cadastrados <span class="count">{{ clientes|length }}</span></h2>
   </div>
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th><th>Nome</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Ações</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for cliente in clientes %}
-      <tr>
-        <td class="td-id">#{{ cliente.id }}</td>
-        <td class="td-strong">{{ cliente.nome }}</td>
-        <td class="td-mono text-muted">{{ cliente.cpf }}</td>
-        <td>{{ cliente.email }}</td>
-        <td class="text-muted">{{ cliente.telefone|default:"—" }}</td>
-        <td>
-          <div class="td-actions">
-            <a href="/web/clientes/{{ cliente.id }}/editar/" class="btn btn-ghost btn-sm">
-              <i class="bi bi-pencil"></i> Editar
-            </a>
-            {% if user.perfil == 'ADMIN' %}
-            <form method="post" action="/web/clientes/{{ cliente.id }}/excluir/" style="display:inline;"
-                  onsubmit="return confirm('Excluir {{ cliente.nome }}?');">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i> Excluir</button>
-            </form>
-            {% endif %}
-          </div>
-        </td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="6">
-          <div class="empty-state"><i class="bi bi-person-x"></i><p>Nenhum cliente cadastrado.</p></div>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table class="data-table is-stacked">
+      <thead>
+        <tr>
+          <th scope="col">ID</th><th scope="col">Nome</th><th scope="col">CPF</th><th scope="col">E-mail</th><th scope="col">Telefone</th><th scope="col" class="is-actions"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cliente in clientes %}
+        <tr>
+          <td class="cell-id" data-label="ID">#{{ cliente.id }}</td>
+          <td class="cell-strong is-primary" data-label="Nome">{{ cliente.nome }}</td>
+          <td class="cell-code" data-label="CPF">{{ cliente.cpf }}</td>
+          <td data-label="E-mail">{{ cliente.email }}</td>
+          <td class="is-muted" data-label="Telefone">{{ cliente.telefone|default:"—" }}</td>
+          <td class="is-actions">
+            <div class="row-actions">
+              <a href="/web/clientes/{{ cliente.id }}/editar/" class="btn btn-quiet btn-sm">{% icon "pencil" %} Editar</a>
+              {% if user.perfil == 'ADMIN' %}
+              <form method="post" action="/web/clientes/{{ cliente.id }}/excluir/"
+                    data-confirm="O cadastro de {{ cliente.nome }} será removido. Esta ação não pode ser desfeita."
+                    data-confirm-title="Excluir cliente?" data-confirm-action="Excluir cliente">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger-quiet btn-sm">{% icon "trash-2" %} Excluir</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="is-empty">{% include 'partials/empty.html' with icone="users" titulo="Nenhum cliente cadastrado" texto="Use o formulário acima para cadastrar o primeiro cliente." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 {% endblock %}

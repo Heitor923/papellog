@@ -1,59 +1,71 @@
 {% extends 'base.html' %}
-{% block page_title %}Editar Produto{% endblock %}
+{% load ui %}
+{% block page_title %}Editar produto{% endblock %}
+{% block crumbs %}<a href="/web/produtos/">Produtos</a>{% icon "chevron-right" %}<span aria-current="page">{{ produto.nome }}</span>{% endblock %}
 {% block conteudo %}
 
-<div class="page-header">
-  <div class="page-header-left">
-    <h2>Editar Produto</h2>
-    <p>Atualize os dados do produto</p>
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Editar produto</h1>
+    <p class="page-lede">Altere preço, estoque e disponibilidade de {{ produto.nome }}.</p>
   </div>
-  <a href="/web/produtos/" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Voltar</a>
-</div>
+  <div class="page-actions">
+    <a href="/web/produtos/" class="btn btn-secondary">{% icon "arrow-left" %} Voltar para produtos</a>
+  </div>
+</header>
 
-<div class="card" style="max-width:640px;">
-  <div class="card-header"><i class="bi bi-box-seam"></i> {{ produto.nome }}</div>
-  <div class="card-body">
-    <form method="post">
-      {% csrf_token %}
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Nome</label>
-          <input type="text" name="nome" class="form-control" value="{{ produto.nome }}" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">SKU</label>
-          <input type="text" name="sku" class="form-control td-mono" value="{{ produto.sku }}" required>
+<div class="edit-layout">
+  <form method="post" class="sheet sheet-body-lg">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field span-4">
+        <label class="label" for="p-nome">Nome<span class="req" aria-hidden="true">*</span></label>
+        <input type="text" id="p-nome" name="nome" class="input" value="{{ produto.nome }}" required>
+      </div>
+      <div class="field span-2">
+        <label class="label" for="p-sku">SKU<span class="req" aria-hidden="true">*</span></label>
+        <input type="text" id="p-sku" name="sku" class="input input-code" value="{{ produto.sku }}" required>
+      </div>
+      <div class="field">
+        <label class="label" for="p-desc">Descrição <span class="opt">(opcional)</span></label>
+        <textarea id="p-desc" name="descricao" class="input">{{ produto.descricao }}</textarea>
+      </div>
+      <div class="field span-2">
+        <label class="label" for="p-preco">Preço<span class="req" aria-hidden="true">*</span></label>
+        <div class="input-affix">
+          <span class="prefix">R$</span>
+          <input type="number" id="p-preco" name="preco" class="input" step="0.01" min="0" value="{{ produto.preco|stringformat:'s' }}" inputmode="decimal" required>
         </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">Descrição</label>
-        <textarea name="descricao" class="form-control">{{ produto.descricao }}</textarea>
+      <div class="field span-2">
+        <label class="label" for="p-est">Estoque atual<span class="req" aria-hidden="true">*</span></label>
+        <input type="number" id="p-est" name="estoqueAtual" class="input" min="0" value="{{ produto.estoqueAtual }}" inputmode="numeric" required>
       </div>
-      <div class="form-row-3">
-        <div class="form-group">
-          <label class="form-label">Preço (R$)</label>
-          <input type="number" name="preco" class="form-control" step="0.01" min="0" value="{{ produto.preco }}" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Estoque atual</label>
-          <input type="number" name="estoqueAtual" class="form-control" min="0" value="{{ produto.estoqueAtual }}" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Estoque mínimo</label>
-          <input type="number" name="estoqueMinimo" class="form-control" min="0" value="{{ produto.estoqueMinimo }}" required>
-        </div>
+      <div class="field span-2">
+        <label class="label" for="p-min">Estoque mínimo<span class="req" aria-hidden="true">*</span></label>
+        <input type="number" id="p-min" name="estoqueMinimo" class="input" min="0" value="{{ produto.estoqueMinimo }}" inputmode="numeric" required>
       </div>
-      <div class="form-group">
-        <label class="form-check">
-          <input type="checkbox" name="ativo" {% if produto.ativo %}checked{% endif %}> Produto ativo
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="ativo" {% if produto.ativo %}checked{% endif %}>
+          <span class="switch-text">Produto ativo<small>Produtos inativos não aparecem na tela de vendas</small></span>
         </label>
       </div>
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Salvar alterações</button>
-        <a href="/web/produtos/" class="btn btn-ghost">Cancelar</a>
-      </div>
-    </form>
-  </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% icon "check" %} Salvar alterações</button>
+      <a href="/web/produtos/" class="btn btn-quiet">Descartar</a>
+    </div>
+  </form>
+
+  <aside class="edit-aside" aria-label="Situação atual">
+    <h2>Situação atual</h2>
+    <dl>
+      <div><dt>Código</dt><dd>#{{ produto.id }}</dd></div>
+      <div><dt>Estoque</dt><dd class="{% if produto.estoqueAtual <= produto.estoqueMinimo %}text-danger{% endif %}">{{ produto.estoqueAtual }} un. (mínimo {{ produto.estoqueMinimo }})</dd></div>
+      <div><dt>Status</dt><dd>{% if produto.ativo %}Ativo{% else %}Inativo{% endif %}</dd></div>
+    </dl>
+  </aside>
 </div>
 
 {% endblock %}

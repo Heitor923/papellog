@@ -1,0 +1,46 @@
+{% load ui %}
+<header class="page-head">
+  <div>
+    {% now "H" as hora %}
+    <h1 class="page-title">{% if hora < "12" %}Bom dia{% elif hora < "18" %}Boa tarde{% else %}Boa noite{% endif %}, {{ user.nome|default:user.username }}</h1>
+    <p class="page-lede">{{ lede }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/web/vendas/" class="btn btn-primary">{% icon "plus" %} Nova venda</a>
+  </div>
+</header>
+
+<nav class="modules" aria-label="Módulos do sistema">
+  <a class="module" href="/web/dashboard/">
+    <span class="module-top"><span class="module-icon">{% icon "layout-dashboard" %}</span>{% icon "chevron-right" "module-go" %}</span>
+    <span class="module-name">Dashboard</span>
+    <span class="module-desc">Vendas do dia, faturamento do mês e alertas de estoque</span>
+  </a>
+  <a class="module" href="/web/vendas/">
+    <span class="module-top"><span class="module-icon">{% icon "shopping-cart" %}</span>{% icon "chevron-right" "module-go" %}</span>
+    <span class="module-name">Vendas</span>
+    <span class="module-desc">{% if admin %}Registrar, finalizar e cancelar vendas{% else %}Registrar e finalizar vendas no balcão{% endif %}</span>
+  </a>
+  <a class="module" href="/web/clientes/">
+    <span class="module-top"><span class="module-icon">{% icon "users" %}</span>{% icon "chevron-right" "module-go" %}</span>
+    <span class="module-name">Clientes</span>
+    <span class="module-desc">Cadastrar e atualizar contatos</span>
+  </a>
+  <a class="module" href="/web/produtos/">
+    <span class="module-top"><span class="module-icon">{% icon "package" %}</span>{% icon "chevron-right" "module-go" %}</span>
+    <span class="module-name">Produtos</span>
+    <span class="module-desc">{% if admin %}Catálogo, preços e estoque{% else %}Consultar preços e estoque{% endif %}</span>
+  </a>
+  <a class="module" href="/web/relatorios/">
+    <span class="module-top"><span class="module-icon">{% icon "chart-column" %}</span>{% icon "chevron-right" "module-go" %}</span>
+    <span class="module-name">Relatórios</span>
+    <span class="module-desc">{% if admin %}Vendas por período, cliente e funcionário{% else %}Consultar vendas por período{% endif %}</span>
+  </a>
+  {% if admin %}
+  <a class="module" href="/web/usuarios/">
+    <span class="module-top"><span class="module-icon">{% icon "user-cog" %}</span>{% icon "chevron-right" "module-go" %}</span>
+    <span class="module-name">Usuários</span>
+    <span class="module-desc">Equipe, perfis de acesso e senhas</span>
+  </a>
+  {% endif %}
+</nav>

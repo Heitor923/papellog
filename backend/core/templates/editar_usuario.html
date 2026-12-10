@@ -1,64 +1,75 @@
 {% extends 'base.html' %}
-{% block page_title %}Editar Usuário{% endblock %}
+{% load ui %}
+{% block page_title %}Editar usuário{% endblock %}
+{% block crumbs %}<a href="/web/usuarios/">Usuários</a>{% icon "chevron-right" %}<span aria-current="page">{{ usuario.username }}</span>{% endblock %}
 {% block conteudo %}
 
-<div class="page-header">
-  <div class="page-header-left">
-    <h2>Editar Usuário</h2>
-    <p>Atualize os dados e permissões do usuário</p>
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Editar usuário</h1>
+    <p class="page-lede">Dados, perfil de acesso e situação de {{ usuario.nome|default:usuario.username }}.</p>
   </div>
-  <a href="/web/usuarios/" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Voltar</a>
-</div>
+  <div class="page-actions">
+    <a href="/web/usuarios/" class="btn btn-secondary">{% icon "arrow-left" %} Voltar para usuários</a>
+  </div>
+</header>
 
-<div class="card" style="max-width:540px;">
-  <div class="card-header">
-    <span><i class="bi bi-person-gear"></i> {{ usuario.username }}</span>
-    {% if usuario.perfil == 'ADMIN' %}
-    <span class="badge badge-admin">Admin</span>
-    {% else %}
-    <span class="badge badge-funcionario">Funcionário</span>
-    {% endif %}
-  </div>
-  <div class="card-body">
-    <form method="post">
-      {% csrf_token %}
-      <div class="form-group">
-        <label class="form-label">Nome completo</label>
-        <input type="text" name="nome" class="form-control" value="{{ usuario.nome }}">
+<div class="edit-layout">
+  <form method="post" class="sheet sheet-body-lg">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="field span-3">
+        <label class="label" for="u-nome">Nome completo</label>
+        <input type="text" id="u-nome" name="nome" class="input" value="{{ usuario.nome }}">
       </div>
-      <div class="form-group">
-        <label class="form-label">E-mail</label>
-        <input type="email" name="email" class="form-control" value="{{ usuario.email }}">
+      <div class="field span-3">
+        <label class="label" for="u-email">E-mail</label>
+        <input type="email" id="u-email" name="email" class="input" value="{{ usuario.email }}">
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Perfil</label>
-          <select name="perfil" class="form-control">
-            {% for valor, label in perfis %}
-            <option value="{{ valor }}" {% if usuario.perfil == valor %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:16px;">
-          <label class="form-check">
-            <input type="checkbox" name="ativo" {% if usuario.ativo %}checked{% endif %}> Usuário ativo
-          </label>
-        </div>
+      <div class="field span-3">
+        <label class="label" for="u-perfil">Perfil</label>
+        <select id="u-perfil" name="perfil" class="input">
+          {% for valor, label in perfis %}
+          <option value="{{ valor }}" {% if usuario.perfil == valor %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
       </div>
+      <div class="field span-3 field-end">
+        <label class="switch switch-field">
+          <input type="checkbox" name="ativo" {% if usuario.ativo %}checked{% endif %}>
+          <span class="switch-text">Usuário ativo</span>
+        </label>
+      </div>
+
       {% if usuario.perfil == 'ADMIN' %}
-      <hr class="divider">
-      <div class="form-group">
-        <label class="form-label">Senha gerencial de autorização</label>
-        <input type="password" name="senha_operacional" class="form-control" placeholder="Deixe vazio para não alterar">
-        <p class="form-hint"><i class="bi bi-info-circle"></i> Funcionários usam esta senha para autorizar cancelamentos de venda.</p>
+      <div class="form-divider"></div>
+      <p class="form-legend">Autorização de cancelamentos</p>
+      <div class="field span-4">
+        <label class="label" for="u-op">Senha gerencial</label>
+        <div class="input-affix">
+          <input type="password" id="u-op" name="senha_operacional" class="input" placeholder="Deixe em branco para manter a atual" autocomplete="new-password" aria-describedby="u-op-hint">
+          <button type="button" class="affix-btn" data-toggle-password="u-op" aria-label="Mostrar senha" aria-pressed="false">{% icon "eye" %}</button>
+        </div>
+        <p class="hint" id="u-op-hint">{% icon "info" %} Funcionários usam esta senha para autorizar o cancelamento de uma venda.</p>
       </div>
       {% endif %}
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Salvar alterações</button>
-        <a href="/web/usuarios/" class="btn btn-ghost">Cancelar</a>
-      </div>
-    </form>
-  </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% icon "check" %} Salvar alterações</button>
+      <a href="/web/usuarios/" class="btn btn-quiet">Descartar</a>
+      <span class="spacer"></span>
+      <a href="/web/usuarios/{{ usuario.id }}/senha/" class="btn btn-secondary">{% icon "key-round" %} Redefinir senha de acesso</a>
+    </div>
+  </form>
+
+  <aside class="edit-aside" aria-label="Conta">
+    <h2>Conta</h2>
+    <dl>
+      <div><dt>Usuário de acesso</dt><dd>{{ usuario.username }}</dd></div>
+      <div><dt>Perfil atual</dt><dd>{% if usuario.perfil == 'ADMIN' %}Administrador{% else %}Funcionário{% endif %}</dd></div>
+      <div><dt>Código</dt><dd>#{{ usuario.id }}</dd></div>
+    </dl>
+  </aside>
 </div>
 
 {% endblock %}
