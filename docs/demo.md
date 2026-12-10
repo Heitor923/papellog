@@ -101,7 +101,7 @@ Enquanto o pipeline roda, aproveite para mostrar o README (arquitetura, riscos, 
 
 Uma mudança visível e segura: o subtítulo da tela de login.
 
-Arquivo `backend/core/templates/login.html`, logo abaixo de `<h1>PapelLog</h1>`, adicione:
+Arquivo `backend/core/templates/login.html`, logo abaixo de `<h1>Entrar</h1>`, adicione:
 
 ```html
       <p>Versão apresentada ao vivo</p>
