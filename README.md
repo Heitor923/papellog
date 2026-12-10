@@ -34,13 +34,7 @@
 
 O **PapelLog** é um **Sistema de Gestão Comercial (SGC)** para pequenas papelarias e microempreendedores. Ele controla estoque, clientes e vendas, e usa análise do histórico de vendas para apontar produtos mais vendidos, com baixa saída ou parados, apoiando decisões de reposição.
 
-O projeto foi desenvolvido na disciplina de **Construção de Software** e evoluiu em três entregas:
 
-| Entrega | Conteúdo |
-|---|---|
-| A1 | Requisitos, arquitetura em camadas, API REST, interface web, testes |
-| A2 | Docker, Docker Compose, pipeline de CD com publicação no GHCR, homologação e rollback |
-| A3 | Pipeline **DevSecOps**, **observabilidade** (Prometheus, Loki e Grafana) e documentação técnica |
 
 ### Funcionalidades
 
