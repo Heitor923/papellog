@@ -15,3 +15,6 @@ scan-local/
 
 # Runner self-hosted do GitHub (contem credenciais; nunca versionar)
 actions-runner/
+
+# Roteiro interno da apresentacao (fica so no PC)
+docs/demo.md
